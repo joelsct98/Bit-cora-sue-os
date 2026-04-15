@@ -10,3 +10,5 @@ export interface Dream {
   lucid: boolean
   createdAt: string
 }
+
+export type DreamFormData = Omit<Dream, 'id' | 'createdAt'>

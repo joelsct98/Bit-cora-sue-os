@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { Dream, Mood } from '../types'
-
-interface DreamFormProps {
-  initial?: Partial<Dream>
-  onSubmit: (data: Omit<Dream, 'id' | 'createdAt'>) => void
-  onCancel: () => void
-}
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
+import { cn } from '@/lib/utils'
+import type { Dream, DreamFormData, Mood } from '@/types'
 
 const MOODS: { value: Mood; label: string; emoji: string }[] = [
   { value: 'maravilloso', label: 'Maravilloso', emoji: '✨' },
@@ -15,7 +15,14 @@ const MOODS: { value: Mood; label: string; emoji: string }[] = [
   { value: 'aterrador', label: 'Aterrador', emoji: '😨' },
 ]
 
-export function DreamForm({ initial, onSubmit, onCancel }: DreamFormProps) {
+interface DreamFormProps {
+  initial?: Partial<Dream>
+  onSubmit: (data: DreamFormData) => void
+  onCancel: () => void
+  loading?: boolean
+}
+
+export function DreamForm({ initial, onSubmit, onCancel, loading }: DreamFormProps) {
   const today = new Date().toISOString().split('T')[0]
 
   const [title, setTitle] = useState(initial?.title ?? '')
@@ -27,20 +34,16 @@ export function DreamForm({ initial, onSubmit, onCancel }: DreamFormProps) {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const tags = tagInput
-      .split(',')
-      .map(t => t.trim())
-      .filter(Boolean)
+    const tags = tagInput.split(',').map(t => t.trim()).filter(Boolean)
     onSubmit({ title, date, description, mood, lucid, tags })
   }
 
   return (
-    <form className="dream-form" onSubmit={handleSubmit}>
-      <div className="form-group">
-        <label htmlFor="title">Título del sueño</label>
-        <input
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="space-y-2">
+        <Label htmlFor="title">Título del sueño</Label>
+        <Input
           id="title"
-          type="text"
           value={title}
           onChange={e => setTitle(e.target.value)}
           placeholder="¿Cómo llamarías este sueño?"
@@ -48,9 +51,9 @@ export function DreamForm({ initial, onSubmit, onCancel }: DreamFormProps) {
         />
       </div>
 
-      <div className="form-group">
-        <label htmlFor="date">Fecha</label>
-        <input
+      <div className="space-y-2">
+        <Label htmlFor="date">Fecha</Label>
+        <Input
           id="date"
           type="date"
           value={date}
@@ -59,64 +62,71 @@ export function DreamForm({ initial, onSubmit, onCancel }: DreamFormProps) {
         />
       </div>
 
-      <div className="form-group">
-        <label htmlFor="description">Descripción</label>
-        <textarea
+      <div className="space-y-2">
+        <Label htmlFor="description">Descripción</Label>
+        <Textarea
           id="description"
           value={description}
           onChange={e => setDescription(e.target.value)}
           placeholder="Describe tu sueño con todo el detalle que recuerdes..."
-          rows={6}
+          rows={7}
           required
         />
       </div>
 
-      <div className="form-group">
-        <label>Estado de ánimo</label>
-        <div className="mood-selector">
+      <div className="space-y-2">
+        <Label>Estado de ánimo</Label>
+        <div className="flex flex-wrap gap-2">
           {MOODS.map(m => (
             <button
               key={m.value}
               type="button"
-              className={`mood-btn ${mood === m.value ? 'active' : ''}`}
               onClick={() => setMood(m.value)}
+              className={cn(
+                'flex flex-col items-center gap-1 rounded-lg border px-3 py-2 text-xs transition-colors min-w-[68px]',
+                mood === m.value
+                  ? 'border-primary bg-primary/10 text-foreground'
+                  : 'border-border bg-input text-muted-foreground hover:border-primary/50'
+              )}
             >
-              <span>{m.emoji}</span>
+              <span className="text-xl">{m.emoji}</span>
               <span>{m.label}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="form-group">
-        <label htmlFor="tags">Etiquetas</label>
-        <input
+      <div className="space-y-2">
+        <Label htmlFor="tags">Etiquetas</Label>
+        <Input
           id="tags"
-          type="text"
           value={tagInput}
           onChange={e => setTagInput(e.target.value)}
           placeholder="vuelo, agua, ciudad... (separadas por comas)"
         />
       </div>
 
-      <div className="form-group checkbox-group">
-        <label>
-          <input
-            type="checkbox"
-            checked={lucid}
-            onChange={e => setLucid(e.target.checked)}
-          />
-          Sueño lúcido (era consciente de que soñaba)
+      <div className="flex items-center gap-3">
+        <Checkbox
+          id="lucid"
+          checked={lucid}
+          onCheckedChange={val => setLucid(val === true)}
+        />
+        <label
+          htmlFor="lucid"
+          className="text-sm cursor-pointer select-none"
+        >
+          Sueño lúcido — era consciente de que soñaba
         </label>
       </div>
 
-      <div className="form-actions">
-        <button type="button" className="btn-secondary" onClick={onCancel}>
+      <div className="flex justify-end gap-3 pt-2">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={loading}>
           Cancelar
-        </button>
-        <button type="submit" className="btn-primary">
-          Guardar sueño
-        </button>
+        </Button>
+        <Button type="submit" disabled={loading}>
+          {loading ? 'Guardando…' : 'Guardar sueño'}
+        </Button>
       </div>
     </form>
   )
